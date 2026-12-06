@@ -14,7 +14,7 @@ The goal is to **rank** applications (and so flag the riskiest ones for review),
 
 ## 2. Data
 
-- **Source:** Bank Account Fraud dataset (NeurIPS 2022, `Base.csv`). *Add the Kaggle link and license here.*
+- **Source:** Bank Account Fraud dataset (NeurIPS 2022, `Base.csv`).
 - **Size:** 1,000,000 rows, 32 columns, 8 months (`month` 0-7).
 - **Target:** `fraud_bool`. 11,029 fraud cases, a base rate of **1.10%**.
 - **No true nulls.** Missing values are hidden as placeholder numbers (see section 4).
@@ -22,16 +22,16 @@ The goal is to **rank** applications (and so flag the riskiest ones for review),
 
 ### Fraud rate drifts upward over time
 
-| Month | Rows | Fraud cases | Fraud rate |
-|---|---|---|---|
-| 0 | 132,440 | 1,500 | 1.13% |
-| 1 | 127,620 | 1,198 | 0.94% |
-| 2 | 136,979 | 1,198 | 0.87% |
-| 3 | 150,936 | 1,392 | 0.92% |
-| 4 | 127,691 | 1,452 | 1.14% |
-| 5 | 119,323 | 1,411 | 1.18% |
-| 6 | 108,168 | 1,450 | 1.34% |
-| 7 | 96,843 | 1,428 | 1.47% |
+| Month | Rows    | Fraud cases | Fraud rate |
+| ----- | ------- | ----------- | ---------- |
+| 0     | 132,440 | 1,500       | 1.13%      |
+| 1     | 127,620 | 1,198       | 0.94%      |
+| 2     | 136,979 | 1,198       | 0.87%      |
+| 3     | 150,936 | 1,392       | 0.92%      |
+| 4     | 127,691 | 1,452       | 1.14%      |
+| 5     | 119,323 | 1,411       | 1.18%      |
+| 6     | 108,168 | 1,450       | 1.34%      |
+| 7     | 96,843  | 1,428       | 1.47%      |
 
 This drift is the main reason for splitting by time (section 3).
 
@@ -39,10 +39,10 @@ This drift is the main reason for splitting by time (section 3).
 
 ### Time-based split
 
-| Piece | Months | Rows | Fraud cases | Fraud rate |
-|---|---|---|---|---|
-| Train | 0-5 | 794,989 | 8,151 | about 1.03% |
-| Test | 6-7 | 205,011 | 2,878 | about 1.40% |
+| Piece | Months | Rows    | Fraud cases | Fraud rate  |
+| ----- | ------ | ------- | ----------- | ----------- |
+| Train | 0-5    | 794,989 | 8,151       | about 1.03% |
+| Test  | 6-7    | 205,011 | 2,878       | about 1.40% |
 
 A deployed fraud model learns from the past and scores the future, so the test set must come after the training set. A random split would mix months and hide the drift above. `month` is used only to split, never as a feature.
 
@@ -59,27 +59,27 @@ For tuning decisions, the training months were split again: **train on months 0-
 
 ### Columns removed from the features
 
-| Column | Reason |
-|---|---|
-| `fraud_bool` | The target |
-| `month` | Used only for the time split |
-| `device_fraud_count` | Constant 0 for every row, so it carries no information |
-| `customer_age` | Sensitive attribute with no measurable benefit (see section 6) |
+| Column               | Reason                                                         |
+| -------------------- | -------------------------------------------------------------- |
+| `fraud_bool`         | The target                                                     |
+| `month`              | Used only for the time split                                   |
+| `device_fraud_count` | Constant 0 for every row, so it carries no information         |
+| `customer_age`       | Sensitive attribute with no measurable benefit (see section 6) |
 
 All remaining features are known at application time, so there is no obvious leakage column.
 
 ### Hidden missing values
 
-| Column | Placeholder | Share of rows | Treatment |
-|---|---|---|---|
-| `prev_address_months_count` | -1 | 71.3% | Converted to NaN |
-| `bank_months_count` | -1 | 25.4% | Converted to NaN |
-| `current_address_months_count` | -1 | 0.43% | Converted to NaN |
-| `session_length_in_minutes` | -1 | 0.20% | Converted to NaN |
-| `device_distinct_emails_8w` | -1 | 0.04% | Converted to NaN |
-| `intended_balcon_amount` | Negative values | 74.3% | Converted to NaN (see limitations) |
-| `velocity_6h` | Negative values | 0.004% (44 rows) | Converted to NaN |
-| `credit_risk_score` | Negative values | 1.4% | **Left unchanged** |
+| Column                         | Placeholder     | Share of rows    | Treatment                          |
+| ------------------------------ | --------------- | ---------------- | ---------------------------------- |
+| `prev_address_months_count`    | -1              | 71.3%            | Converted to NaN                   |
+| `bank_months_count`            | -1              | 25.4%            | Converted to NaN                   |
+| `current_address_months_count` | -1              | 0.43%            | Converted to NaN                   |
+| `session_length_in_minutes`    | -1              | 0.20%            | Converted to NaN                   |
+| `device_distinct_emails_8w`    | -1              | 0.04%            | Converted to NaN                   |
+| `intended_balcon_amount`       | Negative values | 74.3%            | Converted to NaN (see limitations) |
+| `velocity_6h`                  | Negative values | 0.004% (44 rows) | Converted to NaN                   |
+| `credit_risk_score`            | Negative values | 1.4%             | **Left unchanged**                 |
 
 **Why NaN and not -1 or deletion:** leaving -1 would tell the model that 71% of applicants have an address history shorter than zero months. Dropping rows would discard most of the data. `HistGradientBoostingClassifier` handles NaN natively and can use missingness as information.
 
@@ -91,13 +91,13 @@ Five text columns (`payment_type`, `employment_status`, `housing_status`, `sourc
 
 Fraud rate by category showed real signal in four of the five columns:
 
-| Column | Strongest pattern |
-|---|---|
-| `housing_status` | `BA` has a 3.7% fraud rate (3.4x overall) and holds 58% of all fraud |
-| `device_os` | `windows` has a 2.5% rate (2.2x overall) and holds 59% of all fraud |
-| `employment_status` | `CC` at 2.5%, while `CF`, `CE`, and `CD` sit at 0.2-0.4% |
-| `payment_type` | `AC` at 1.7%, `AA` at 0.5% |
-| `source` | Weak: `TELEAPP` at 1.6% on only 7,048 rows |
+| Column              | Strongest pattern                                                    |
+| ------------------- | -------------------------------------------------------------------- |
+| `housing_status`    | `BA` has a 3.7% fraud rate (3.4x overall) and holds 58% of all fraud |
+| `device_os`         | `windows` has a 2.5% rate (2.2x overall) and holds 59% of all fraud  |
+| `employment_status` | `CC` at 2.5%, while `CF`, `CE`, and `CD` sit at 0.2-0.4%             |
+| `payment_type`      | `AC` at 1.7%, `AA` at 0.5%                                           |
+| `source`            | Weak: `TELEAPP` at 1.6% on only 7,048 rows                           |
 
 **Rare categories were kept unmerged.** `AE` (289 rows, 1 fraud case), `CG` (453 rows, 7 cases) and `BG` (252 rows, 1 case) have too few fraud cases for their rates to mean anything. Each appears in both train and test, so none is new to the model at test time. Merging a lone rare category into "OTHER" would only rename it. Their rates should not be trusted, and the model's default minimum leaf size limits how far it can overfit to them.
 
@@ -116,10 +116,10 @@ No hyperparameter tuning was done.
 
 Fraud is about 1% of rows. `'balanced'` makes the total weight of the two classes equal, so each fraud row counts roughly 90 times more than a legitimate one.
 
-| Setting | Validation ROC-AUC (month 5) | Validation PR-AUC | PR-AUC vs. floor (0.0118) |
-|---|---|---|---|
-| `None` | 0.8885 | 0.1600 | about 13.5x |
-| `'balanced'` | **0.8936** | **0.1854** | about 15.7x |
+| Setting      | Validation ROC-AUC (month 5) | Validation PR-AUC | PR-AUC vs. floor (0.0118) |
+| ------------ | ---------------------------- | ----------------- | ------------------------- |
+| `None`       | 0.8885                       | 0.1600            | about 13.5x               |
+| `'balanced'` | **0.8936**                   | **0.1854**        | about 15.7x               |
 
 The gaps (about 0.005 ROC-AUC, 0.025 PR-AUC) are well above the run-to-run noise of about 0.001, which was measured by rerunning with different seeds. The same ordering appeared on the test months in an earlier comparison (ROC-AUC 0.8886 vs 0.8933, PR-AUC 0.1762 vs 0.1895), so `'balanced'` was chosen.
 
@@ -127,10 +127,10 @@ The gaps (about 0.005 ROC-AUC, 0.025 PR-AUC) are well above the run-to-run noise
 
 `customer_age` is one of the dataset's sensitive attributes. In validation runs with different seeds, removing it changed scores by about 0.001 or less. On the final test months the cost was slightly larger:
 
-| | Test ROC-AUC | Test PR-AUC |
-|---|---|---|
-| With `customer_age` | 0.8933 | 0.1895 |
-| Without `customer_age` | 0.8909 | 0.1856 |
+|                        | Test ROC-AUC | Test PR-AUC |
+| ---------------------- | ------------ | ----------- |
+| With `customer_age`    | 0.8933       | 0.1895      |
+| Without `customer_age` | 0.8909       | 0.1856      |
 
 Removing it cost about 0.002 ROC-AUC and 0.004 PR-AUC, a few times the measured noise. The model was trained without it anyway, because it is a sensitive attribute and the performance cost is small. Whether the cost is real signal or split-specific noise was not tested further.
 
@@ -138,10 +138,10 @@ Removing it cost about 0.002 ROC-AUC and 0.004 PR-AUC, a few times the measured 
 
 Model trained on months 0-5 and scored **once** on months 6-7, with no changes made after seeing the test score.
 
-| | ROC-AUC | PR-AUC |
-|---|---|---|
-| No-skill baseline | 0.500 | about 0.014 |
-| **Final model** | **0.891** | **0.186** |
+|                   | ROC-AUC   | PR-AUC      |
+| ----------------- | --------- | ----------- |
+| No-skill baseline | 0.500     | about 0.014 |
+| **Final model**   | **0.891** | **0.186**   |
 
 The model's PR-AUC is about 13 times the baseline. Given a 1.4% fraud rate and no tuning, this shows the model separates fraud from legitimate applications well but would not be precise enough to act on alone.
 
